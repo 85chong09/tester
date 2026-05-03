@@ -29,12 +29,20 @@ async def create_bug(
 async def read_bugs(
     project_id: Optional[int] = Query(None, description="项目ID过滤"),
     status: Optional[BugStatus] = Query(None, description="状态过滤"),
+    keyword: Optional[str] = Query(None, description="关键词搜索（标题或描述）"),
     skip: int = 0, 
     limit: int = 100, 
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ):
-    bugs = await bug_service.get_bugs(db, project_id=project_id, status=status, skip=skip, limit=limit)
+    bugs = await bug_service.get_bugs(
+        db, 
+        project_id=project_id, 
+        status=status, 
+        keyword=keyword,
+        skip=skip, 
+        limit=limit
+    )
     return bugs
 
 @router.get("/{bug_id}", response_model=BugDetailResponse)

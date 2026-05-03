@@ -36,6 +36,7 @@ async def create_bug(db: AsyncSession, bug_data: BugCreate, user_id: int) -> Bug
 
 async def get_bugs(db: AsyncSession, project_id: Optional[int] = None, 
                    status: Optional[BugStatus] = None,
+                   keyword: Optional[str] = None,
                    skip: int = 0, limit: int = 100) -> List[Bug]:
     query = select(Bug).options(selectinload(Bug.project), 
                                  selectinload(Bug.creator),
@@ -45,6 +46,12 @@ async def get_bugs(db: AsyncSession, project_id: Optional[int] = None,
         query = query.where(Bug.project_id == project_id)
     if status:
         query = query.where(Bug.status == status)
+    if keyword:
+        keyword_pattern = f"%{keyword}%"
+        query = query.where(
+            Bug.title.ilike(keyword_pattern) | 
+            Bug.description.ilike(keyword_pattern)
+        )
     
     query = query.offset(skip).limit(limit).order_by(Bug.created_at.desc())
     result = await db.execute(query)

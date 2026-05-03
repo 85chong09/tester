@@ -338,6 +338,9 @@ const fetchBugs = async () => {
     if (searchForm.status) {
       params.status = searchForm.status
     }
+    if (searchForm.keyword && searchForm.keyword.trim()) {
+      params.keyword = searchForm.keyword.trim()
+    }
     const data = await getBugs(params)
     bugs.value = data
     pagination.total = data.length
