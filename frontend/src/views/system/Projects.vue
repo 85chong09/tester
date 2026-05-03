@@ -96,7 +96,7 @@
 
     <el-dialog
       v-model="moduleDialogVisible"
-      :title="`「" + currentProject?.name + '」模块管理'"
+      :title="'「' + currentProject?.name + '」模块管理'"
       width="800px"
       :close-on-click-modal="false"
     >

@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app.database import Base, engine
 from app.models.user import User, Role, Permission, RolePermission
 from app.models.bug import Bug, BugComment, BugHistory, BugAttachment
-from app.models.project import Project
+from app.models.project import Project, ProjectModule
 from app.services.auth_service import get_password_hash
 
 async def init_roles(db: AsyncSession):
