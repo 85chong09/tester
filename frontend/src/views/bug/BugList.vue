@@ -81,9 +81,10 @@
           {{ formatDate(row.created_at) }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="240" fixed="right">
+      <el-table-column label="操作" width="300" fixed="right">
         <template #default="{ row }">
           <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
+          <el-button type="success" link @click="handleCopy(row)">复制</el-button>
           <el-dropdown @command="handleAction">
             <el-button type="primary" link>
               操作
@@ -272,7 +273,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus, ArrowDown } from '@element-plus/icons-vue'
-import { getBugs, createBug, updateBug, assignBug, fixBug, closeBug, reopenBug } from '@/api/bug'
+import { getBugs, createBug, updateBug, assignBug, fixBug, closeBug, reopenBug, copyBug } from '@/api/bug'
 import { getProjects } from '@/api/project'
 import { getUsers } from '@/api/user'
 
@@ -486,6 +487,22 @@ const handleEdit = (row) => {
   formData.expected_result = row.expected_result || ''
   formData.actual_result = row.actual_result || ''
   dialogVisible.value = true
+}
+
+const handleCopy = (row) => {
+  ElMessageBox.confirm(`确定要复制Bug "${row.title}" 吗？`, '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    try {
+      await copyBug(row.id)
+      ElMessage.success('复制成功')
+      fetchBugs()
+    } catch (error) {
+      ElMessage.error('复制失败')
+    }
+  }).catch(() => {})
 }
 
 const handleAction = ({ action, data }) => {

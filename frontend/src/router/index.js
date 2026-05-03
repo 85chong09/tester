@@ -46,6 +46,12 @@ const routes = [
         name: 'BugDetail',
         component: () => import('@/views/bug/BugDetail.vue'),
         meta: { title: 'Bug详情' }
+      },
+      {
+        path: 'bug-stats',
+        name: 'BugStatistics',
+        component: () => import('@/views/bug/BugStatistics.vue'),
+        meta: { title: 'Bug统计' }
       }
     ]
   }

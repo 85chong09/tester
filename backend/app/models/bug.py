@@ -35,6 +35,7 @@ class Bug(Base):
     severity = Column(SQLEnum(BugSeverity), default=BugSeverity.MEDIUM)
     priority = Column(SQLEnum(BugPriority), default=BugPriority.MEDIUM)
     project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    module_id = Column(Integer, ForeignKey("project_modules.id"), nullable=True)
     created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
     assigned_to = Column(Integer, ForeignKey("users.id"), nullable=True)
     environment = Column(String(200))
@@ -47,6 +48,7 @@ class Bug(Base):
     closed_at = Column(DateTime, nullable=True)
     
     project = relationship("Project", back_populates="bugs")
+    module = relationship("ProjectModule", back_populates="bugs")
     creator = relationship("User", foreign_keys=[created_by], back_populates="created_bugs")
     assignee = relationship("User", foreign_keys=[assigned_to], back_populates="assigned_bugs")
     comments = relationship("BugComment", back_populates="bug")

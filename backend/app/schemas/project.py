@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 
 class ProjectBase(BaseModel):
@@ -19,6 +19,28 @@ class ProjectUpdate(BaseModel):
     is_active: Optional[int] = None
 
 class ProjectResponse(ProjectBase):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+class ProjectModuleBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    project_id: int
+    is_active: Optional[int] = 1
+
+class ProjectModuleCreate(ProjectModuleBase):
+    pass
+
+class ProjectModuleUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    is_active: Optional[int] = None
+
+class ProjectModuleResponse(ProjectModuleBase):
     id: int
     created_at: datetime
     updated_at: datetime

@@ -1,9 +1,11 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func, case
 from sqlalchemy.orm import selectinload
 from typing import List, Optional, Dict, Any
 from datetime import datetime
-from app.models.bug import Bug, BugComment, BugHistory, BugStatus
+from app.models.bug import Bug, BugComment, BugHistory, BugStatus, BugSeverity
+from app.models.user import User
+from app.models.project import ProjectModule
 from app.schemas.bug import BugCreate, BugUpdate, BugCommentCreate
 from app.services.user_service import get_user_by_id
 from app.services.project_service import get_project_by_id
@@ -39,6 +41,7 @@ async def get_bugs(db: AsyncSession, project_id: Optional[int] = None,
                    keyword: Optional[str] = None,
                    skip: int = 0, limit: int = 100) -> List[Bug]:
     query = select(Bug).options(selectinload(Bug.project), 
+                                 selectinload(Bug.module),
                                  selectinload(Bug.creator),
                                  selectinload(Bug.assignee))
     
@@ -152,3 +155,126 @@ async def get_bug_comments(db: AsyncSession, bug_id: int) -> List[BugComment]:
         select(BugComment).where(BugComment.bug_id == bug_id).order_by(BugComment.created_at.desc())
     )
     return result.scalars().all()
+
+async def copy_bug(db: AsyncSession, bug_id: int, user_id: int) -> Optional[Bug]:
+    source_bug = await get_bug_by_id(db, bug_id)
+    if not source_bug:
+        return None
+    
+    new_bug = Bug(
+        title=f"[复制] {source_bug.title}",
+        description=source_bug.description,
+        status=BugStatus.OPEN,
+        severity=source_bug.severity,
+        priority=source_bug.priority,
+        project_id=source_bug.project_id,
+        module_id=source_bug.module_id,
+        created_by=user_id,
+        assigned_to=source_bug.assigned_to,
+        environment=source_bug.environment,
+        steps_to_reproduce=source_bug.steps_to_reproduce,
+        expected_result=source_bug.expected_result,
+        actual_result=source_bug.actual_result
+    )
+    db.add(new_bug)
+    await db.commit()
+    await db.refresh(new_bug)
+    
+    await add_bug_history(db, new_bug.id, user_id, "copy", None, str(bug_id), "copy_from")
+    
+    return new_bug
+
+async def get_stats_by_status(db: AsyncSession, project_id: Optional[int] = None) -> List[Dict[str, Any]]:
+    query = select(
+        Bug.status,
+        func.count(Bug.id).label('count')
+    )
+    
+    if project_id:
+        query = query.where(Bug.project_id == project_id)
+    
+    query = query.group_by(Bug.status)
+    
+    result = await db.execute(query)
+    return [{"status": row.status.value, "count": row.count} for row in result.all()]
+
+async def get_stats_by_severity(db: AsyncSession, project_id: Optional[int] = None) -> List[Dict[str, Any]]:
+    query = select(
+        Bug.severity,
+        func.count(Bug.id).label('count')
+    )
+    
+    if project_id:
+        query = query.where(Bug.project_id == project_id)
+    
+    query = query.group_by(Bug.severity)
+    
+    result = await db.execute(query)
+    return [{"severity": row.severity.value, "count": row.count} for row in result.all()]
+
+async def get_stats_by_assignee(db: AsyncSession, project_id: Optional[int] = None) -> List[Dict[str, Any]]:
+    query = select(
+        Bug.assigned_to,
+        User.username,
+        User.full_name,
+        func.count(Bug.id).label('count')
+    ).join(User, Bug.assigned_to == User.id)
+    
+    if project_id:
+        query = query.where(Bug.project_id == project_id)
+    
+    query = query.group_by(Bug.assigned_to, User.username, User.full_name)
+    
+    result = await db.execute(query)
+    return [
+        {
+            "user_id": row.assigned_to,
+            "username": row.username,
+            "full_name": row.full_name,
+            "count": row.count
+        } for row in result.all()
+    ]
+
+async def get_stats_by_module(db: AsyncSession, project_id: Optional[int] = None) -> List[Dict[str, Any]]:
+    query = select(
+        Bug.module_id,
+        ProjectModule.name,
+        func.count(Bug.id).label('count')
+    ).outerjoin(ProjectModule, Bug.module_id == ProjectModule.id)
+    
+    if project_id:
+        query = query.where(Bug.project_id == project_id)
+    
+    query = query.group_by(Bug.module_id, ProjectModule.name)
+    
+    result = await db.execute(query)
+    stats = []
+    for row in result.all():
+        if row.module_id is None:
+            stats.append({"module_id": None, "name": "未分配模块", "count": row.count})
+        else:
+            stats.append({"module_id": row.module_id, "name": row.name, "count": row.count})
+    return stats
+
+async def get_stats_by_creator(db: AsyncSession, project_id: Optional[int] = None) -> List[Dict[str, Any]]:
+    query = select(
+        Bug.created_by,
+        User.username,
+        User.full_name,
+        func.count(Bug.id).label('count')
+    ).join(User, Bug.created_by == User.id)
+    
+    if project_id:
+        query = query.where(Bug.project_id == project_id)
+    
+    query = query.group_by(Bug.created_by, User.username, User.full_name)
+    
+    result = await db.execute(query)
+    return [
+        {
+            "user_id": row.created_by,
+            "username": row.username,
+            "full_name": row.full_name,
+            "count": row.count
+        } for row in result.all()
+    ]

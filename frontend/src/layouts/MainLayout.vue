@@ -29,10 +29,20 @@
             <span>项目管理</span>
           </el-menu-item>
         </el-sub-menu>
-        <el-menu-item index="/bugs">
-          <el-icon><Document /></el-icon>
-          <span>Bug管理</span>
-        </el-menu-item>
+        <el-sub-menu index="bug">
+          <template #title>
+            <el-icon><Document /></el-icon>
+            <span>Bug管理</span>
+          </template>
+          <el-menu-item index="/bugs">
+            <el-icon><List /></el-icon>
+            <span>Bug列表</span>
+          </el-menu-item>
+          <el-menu-item index="/bug-stats">
+            <el-icon><DataAnalysis /></el-icon>
+            <span>Bug统计</span>
+          </el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </el-aside>
     <el-container>
@@ -69,7 +79,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { 
   HomeFilled, Setting, User, FolderOpened, 
-  Document, UserFilled, ArrowDown 
+  Document, UserFilled, ArrowDown, List, DataAnalysis
 } from '@element-plus/icons-vue'
 
 const route = useRoute()

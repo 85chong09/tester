@@ -149,3 +149,81 @@ async def get_bug_comments(
 ):
     comments = await bug_service.get_bug_comments(db, bug_id)
     return comments
+
+@router.post("/{bug_id}/copy", response_model=BugResponse)
+async def copy_bug(
+    bug_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    bug = await bug_service.get_bug_by_id(db, bug_id)
+    if bug is None:
+        raise HTTPException(status_code=404, detail="Bug不存在")
+    
+    new_bug = await bug_service.copy_bug(db, bug_id, current_user.id)
+    return new_bug
+
+@router.get("/stats/status")
+async def get_stats_by_status(
+    project_id: Optional[int] = Query(None, description="项目ID过滤"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    stats = await bug_service.get_stats_by_status(db, project_id)
+    return stats
+
+@router.get("/stats/severity")
+async def get_stats_by_severity(
+    project_id: Optional[int] = Query(None, description="项目ID过滤"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    stats = await bug_service.get_stats_by_severity(db, project_id)
+    return stats
+
+@router.get("/stats/assignee")
+async def get_stats_by_assignee(
+    project_id: Optional[int] = Query(None, description="项目ID过滤"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    stats = await bug_service.get_stats_by_assignee(db, project_id)
+    return stats
+
+@router.get("/stats/module")
+async def get_stats_by_module(
+    project_id: Optional[int] = Query(None, description="项目ID过滤"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    stats = await bug_service.get_stats_by_module(db, project_id)
+    return stats
+
+@router.get("/stats/creator")
+async def get_stats_by_creator(
+    project_id: Optional[int] = Query(None, description="项目ID过滤"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    stats = await bug_service.get_stats_by_creator(db, project_id)
+    return stats
+
+@router.get("/stats/all")
+async def get_all_stats(
+    project_id: Optional[int] = Query(None, description="项目ID过滤"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    status_stats = await bug_service.get_stats_by_status(db, project_id)
+    severity_stats = await bug_service.get_stats_by_severity(db, project_id)
+    assignee_stats = await bug_service.get_stats_by_assignee(db, project_id)
+    module_stats = await bug_service.get_stats_by_module(db, project_id)
+    creator_stats = await bug_service.get_stats_by_creator(db, project_id)
+    
+    return {
+        "by_status": status_stats,
+        "by_severity": severity_stats,
+        "by_assignee": assignee_stats,
+        "by_module": module_stats,
+        "by_creator": creator_stats
+    }

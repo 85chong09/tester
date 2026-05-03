@@ -9,6 +9,7 @@ class BugBase(BaseModel):
     severity: BugSeverity = BugSeverity.MEDIUM
     priority: BugPriority = BugPriority.MEDIUM
     project_id: int
+    module_id: Optional[int] = None
     environment: Optional[str] = None
     steps_to_reproduce: Optional[str] = None
     expected_result: Optional[str] = None
@@ -23,6 +24,7 @@ class BugUpdate(BaseModel):
     severity: Optional[BugSeverity] = None
     priority: Optional[BugPriority] = None
     status: Optional[BugStatus] = None
+    module_id: Optional[int] = None
     assigned_to: Optional[int] = None
     environment: Optional[str] = None
     steps_to_reproduce: Optional[str] = None
